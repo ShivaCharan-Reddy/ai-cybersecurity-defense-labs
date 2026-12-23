@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>MFA readiness planner</title>
+	<style>
+	body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #eef3f6; color: #132536; }
+	main { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+	section { background: white; border: 1px solid #bacbd5; border-radius: 12px; padding: 1.5rem; margin: 1rem 0; }
+	label { display: block; font-weight: 700; margin-top: 1rem; }
+	select, button { font: inherit; padding: .6rem; margin-top: .3rem; max-width: 100%; }
+	button { background: #075985; color: white; border: 0; border-radius: 6px; cursor: pointer; margin-top: 1.3rem; }
+	button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+	#result { border-left: 4px solid #075985; background: #e8f4fa; padding: 1rem; margin-top: 1rem; }
+	small { color: #425a6b; }
+	</style>
+</head>
+<body>
+	<main>
+		<h1>MFA readiness planner</h1>
+		<p>A local discussion aid for prioritizing account protection. It does not inspect accounts or enable MFA.</p>
+		<section aria-labelledby="form-title">
+			<h2 id="form-title">Review one account type</h2>
+			<p>Do not enter account names, passwords or other secrets. Choices stay in this page and reset on reload.</p>
+			<label for="priority">Account priority</label>
+			<select id="priority">
+				<option value="">Choose one</option>
+				<option value="high">Privileged or other high-risk account</option>
+				<option value="standard">Other account</option>
+			</select>
+			<label for="available">Strongest available method</label>
+			<select id="available">
+				<option value="">Choose one</option>
+				<option value="resistant">Phishing-resistant MFA (FIDO/WebAuthn or PKI)</option>
+				<option value="app">Mobile app-based MFA only</option>
+				<option value="sms">SMS or voice only</option>
+				<option value="unknown">Unknown or unavailable</option>
+			</select>
+			<label for="current">Current state</label>
+			<select id="current">
+				<option value="">Choose one</option>
+				<option value="none">No MFA</option>
+				<option value="resistant">Phishing-resistant MFA</option>
+				<option value="app">Mobile app-based MFA</option>
+				<option value="sms">SMS or voice</option>
+				<option value="unknown">Unknown</option>
+			</select>
+			<button id="review" type="button">Review next steps</button>
+			<div id="result" role="status" aria-live="polite">Choose all three fields, then review.</div>
+		</section>
+		<section>
+			<h2>What this means</h2>
+			<p>Use the strongest available method for each asset. Prioritize high-risk accounts. Confirm service support and recovery procedures with the account owner before changing anything.</p>
+			<p><a href="https://www.cisa.gov/sites/default/files/2025-12/CPG_Report_2.0_508c.pdf">CISA Cross-Sector Cybersecurity Performance Goals 2.0, section 3.F</a></p>
+			<small>This is an educational planner, not an audit, certification or guarantee. It makes no network requests unless you follow the source link.</small>
+		</section>
+	</main>
+	<script>
+		const review = document.getElementById('review');
+		review.addEventListener('click', () => {
+			const priority = document.getElementById('priority').value;
+			const available = document.getElementById('available').value;
+			const current = document.getElementById('current').value;
+			const result = document.getElementById('result');
+			if (!priority || !available || !current) {
+				result.textContent = 'Choose all three fields before reviewing.';
+				return;
+			}
+			const urgency = priority === 'high' ? 'Prioritize this high-risk account. ' : 'Include this account in the rollout plan. ';
+			let action = '';
+			if ((current === 'resistant' && available !== 'resistant' && available !== 'unknown') || (current === 'app' && available === 'sms')) {
+				action = 'The choices conflict. Verify the current and available methods before making changes; do not downgrade protection.';
+			} else if (available === 'unknown') {
+				action = 'Confirm service support and current protection with the owner before choosing a method.';
+			} else if (available === 'resistant') {
+				action = current === 'resistant' ? 'Maintain phishing-resistant MFA and review recovery procedures.' : 'Plan phishing-resistant MFA. Verify the current state and recovery procedures before rollout.';
+			} else if (available === 'app') {
+				action = 'If phishing-resistant MFA is unavailable, consider mobile app-based MFA. Verify support and recovery procedures.';
+			} else {
+				action = 'Use SMS or voice only when other options are not possible. Revisit stronger support and recovery options.';
+			}
+			result.textContent = urgency + action + ' This is a planning prompt, not a verification of account settings.';
+		});
+	</script>
+</body>
+</html>

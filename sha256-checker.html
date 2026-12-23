@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Local SHA-256 checker</title>
+	<style>
+	body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #eef3f6; color: #132536; }
+	main { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+	section { background: white; border: 1px solid #bacbd5; border-radius: 12px; margin: 1rem 0; padding: 1.5rem; }
+	label { display: block; font-weight: 700; margin-top: 1rem; }
+	input, button { font: inherit; max-width: 100%; margin-top: .4rem; }
+	input[type=text] { box-sizing: border-box; width: 100%; padding: .6rem; }
+	button { background: #075985; color: white; padding: .7rem 1rem; border: 0; border-radius: 6px; cursor: pointer; }
+	button:disabled { opacity: .6; }
+	input:focus-visible, button:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+	#result { background: #e8f4fa; border-left: 4px solid #075985; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+	</style>
+</head>
+<body>
+	<main>
+		<h1>Local SHA-256 checker</h1>
+		<p>Compute a file digest and optionally compare it with a trusted SHA-256 value. The file is read in this browser; this page does not upload it or make network requests.</p>
+		<section>
+			<p>Choose a file up to 64 MiB. It is read into memory. Do not use this tool for files you are not authorized to access.</p>
+			<label for="file">File</label>
+			<input id="file" type="file">
+			<label for="expected">Expected SHA-256 (optional)</label>
+			<input id="expected" type="text" autocomplete="off" spellcheck="false" placeholder="64 hexadecimal characters">
+			<p>Obtain the expected value through a trusted independent channel. A match with an untrusted value proves little.</p>
+			<button id="check" type="button">Compute and compare</button>
+			<p id="result" role="status" aria-live="polite">Choose a file to begin.</p>
+		</section>
+		<section>
+			<h2>Limitations</h2>
+			<p>A matching digest only compares bytes to the supplied value. It does not establish who created the file, whether the value is authentic, or whether the file is safe. This is not malware scanning or a signature verification tool.</p>
+		</section>
+	</main>
+	<script>
+		const button = document.getElementById('check');
+		const result = document.getElementById('result');
+		let revision = 0;
+		const invalidate = () => { revision++; result.textContent = 'Inputs changed. Compute again.'; };
+		document.getElementById('file').addEventListener('change', invalidate);
+		document.getElementById('expected').addEventListener('input', invalidate);
+		button.addEventListener('click', async () => {
+			const currentRevision = revision;
+			const file = document.getElementById('file').files[0];
+			const expected = document.getElementById('expected').value.trim().toLowerCase();
+			if (!file) { result.textContent = 'Choose a file first.'; return; }
+			if (file.size > 64 * 1024 * 1024) { result.textContent = 'File exceeds the 64 MiB limit.'; return; }
+			if (expected && !/^[0-9a-f]{64}$/.test(expected)) { result.textContent = 'Expected value must be exactly 64 hexadecimal characters.'; return; }
+			if (!window.crypto || !window.crypto.subtle) { result.textContent = 'Web Crypto is unavailable in this browser or context.'; return; }
+			button.disabled = true;
+			result.textContent = 'Computing...';
+			try {
+				const bytes = await file.arrayBuffer();
+				const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+				const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+				const comparison = expected ? (hex === expected ? 'Match with supplied value.' : 'Mismatch with supplied value.') : 'No expected value supplied.';
+				if (currentRevision !== revision) return;
+				result.textContent = 'SHA-256: ' + hex + '\n' + comparison + ' A match does not prove authenticity or safety.';
+			} catch (error) {
+			if (currentRevision !== revision) return;
+				result.textContent = 'Could not read or hash the file. Try a supported browser and file.';
+			} finally {
+				button.disabled = false;
+			}
+		});
+	</script>
+</body>
+</html>
