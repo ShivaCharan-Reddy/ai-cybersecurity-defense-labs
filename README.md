@@ -1,8 +1,14 @@
-# Kelinix Defensive Research Projects
+# AI Cybersecurity Defense Labs
 
-Three standalone browser tools developed alongside Kelinix research. They are not integrated with the Kelinix PoC. They do not configure accounts or modify systems.
+Defensive research and local educational tools developed alongside Kelinix. Claude assisted with the backup planner; the tools do not run AI or modify systems. They are not integrated with the Kelinix PoC.
 
 ## Projects
+
+[Incident research](incident-research.md) covers two public incidents, defensive lessons and proposed optimization measures.
+
+[Dependency triage exercise](dependency-triage-exercise.md) is a fictional manual tabletop, not a scanner or SBOM.
+
+[Backup recovery rehearsal planner](backup-recovery-rehearsal-planner.html) is a Claude-assisted discussion aid based on self-reported answers. It does not verify backups or test restores.
 
 `mfa-planner.html` asks about account priority, current MFA and the strongest available method. It offers a rule-based planning prompt and warns about inconsistent choices. It does not inspect settings or enable MFA.
 
