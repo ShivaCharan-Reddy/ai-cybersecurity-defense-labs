@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<!-- The policy below makes the browser refuse network requests, form posts and external files. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Backup Recovery Rehearsal Planner</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef1f4; --panel: #ffffff; --ink: #17212b; --soft: #4a5866;
+    --line: #7b8996; --hair: #d3dae0; --accent: #0b5a72; --on-accent: #ffffff;
+    --picked: #e2f0f4; --warn-bg: #fff3d6; --warn-line: #a86400; --error: #a8201a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11181f; --panel: #1a242d; --ink: #e9eef2; --soft: #b0bdc8;
+      --line: #7f8f9d; --hair: #33414d; --accent: #7cc7dc; --on-accent: #0c1a20;
+      --picked: #1f3b46; --warn-bg: #3a2c0c; --warn-line: #e0a63c; --error: #ff9f97;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page { max-width: 68rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; text-wrap: balance; }
+  h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 .75rem; }
+  h3 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+  p { margin: 0 0 .75rem; max-width: 65ch; }
+  a { color: var(--accent); }
+  .warning {
+    background: var(--warn-bg); border: 2px solid var(--warn-line);
+    border-radius: 6px; padding: 1rem; margin: 1.25rem 0 1.5rem;
+  }
+  .warning p { max-width: 80ch; }
+  .warning p:last-child { margin: 0; }
+  .columns { display: grid; gap: 1.5rem; align-items: start; }
+  .columns > * { min-width: 0; }
+  @media (min-width: 56rem) { .columns { grid-template-columns: 1fr 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--hair); border-radius: 6px; padding: 1.25rem; }
+  fieldset { border: 0; margin: 0 0 1.35rem; padding: 0; min-width: 0; }
+  legend { font-weight: 650; padding: 0; margin-bottom: .15rem; }
+  .hint { color: var(--soft); font-size: .925rem; margin-bottom: .5rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .choices label {
+    display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem;
+    padding: .4rem .85rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+  }
+  .choices label:has(input:checked) { background: var(--picked); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .choices input { margin: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+  .error { color: var(--error); font-weight: 600; margin: .4rem 0 0; }
+  .error:empty { display: none; }
+  .buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
+  button {
+    font: inherit; font-weight: 650; min-height: 2.75rem; padding: .5rem 1.1rem;
+    border-radius: 6px; border: 1px solid var(--accent); cursor: pointer;
+    background: transparent; color: var(--accent);
+  }
+  button[type=submit] { background: var(--accent); color: var(--on-accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .status { font-weight: 600; margin-bottom: 1rem; }
+  dl { margin: 0; }
+  dl div { display: flex; flex-wrap: wrap; gap: .1rem 1rem; justify-content: space-between; padding: .5rem 0; border-top: 1px solid var(--hair); }
+  dt { color: var(--soft); }
+  dd { margin: 0; font-weight: 600; }
+  #steps { margin: 0; padding-left: 1.5rem; }
+  #steps li { padding: 0 0 .9rem .25rem; }
+  #steps li::marker { font-weight: 700; color: var(--accent); }
+  #steps strong { display: block; }
+  details { margin-top: 1.5rem; }
+  summary { cursor: pointer; font-weight: 650; min-height: 2rem; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 46rem; font-size: .925rem; margin-top: .75rem; }
+  caption { text-align: left; color: var(--soft); padding-bottom: .5rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .75rem .55rem 0; border-top: 1px solid var(--hair); }
+  .limits li { margin-bottom: .4rem; max-width: 75ch; }
+  @media (forced-colors: active) { .choices label:has(input:checked) { outline: 2px solid Highlight; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Backup Recovery Rehearsal Planner</h1>
+  <p>Pick one service your team depends on, answer four questions about it, and get a short list of things to talk through next.</p>
+
+  <section class="warning" aria-labelledby="warn-title">
+    <h2 id="warn-title">Discussion aid only</h2>
+    <p>This is not a backup, and it is not an incident response plan. It cannot see or check your backups, and it cannot prevent an incident. It only repeats back and sorts what you select.</p>
+    <p><strong>Backups cannot undo data theft.</strong> Restoring a system does not bring back or protect information someone has already copied.</p>
+  </section>
+
+  <div class="columns">
+    <form id="planner" class="panel" autocomplete="off" novalidate aria-labelledby="form-title">
+      <h2 id="form-title">Your answers</h2>
+      <p class="hint">There is nothing to type. Don't record service names, passwords, locations or patient details here. Answers stay on this page and are gone when you close it.</p>
+
+      <fieldset id="f-priority" aria-describedby="h-priority e-priority">
+        <legend>Service priority</legend>
+        <p class="hint" id="h-priority">How soon would this service need to come back?</p>
+        <div class="choices">
+          <label><input type="radio" name="priority" value="high">High</label>
+          <label><input type="radio" name="priority" value="medium">Medium</label>
+          <label><input type="radio" name="priority" value="low">Low</label>
+          <label><input type="radio" name="priority" value="unknown">Not decided</label>
+        </div>
+        <p class="error" id="e-priority"></p>
+      </fieldset>
+
+      <fieldset id="f-offline" aria-describedby="h-offline e-offline">
+        <legend>Offline backup status</legend>
+        <p class="hint" id="h-offline">Is a backup copy kept disconnected from the network?</p>
+        <div class="choices">
+          <label><input type="radio" name="offline" value="yes">Yes</label>
+          <label><input type="radio" name="offline" value="no">No</label>
+          <label><input type="radio" name="offline" value="unknown">Unknown</label>
+        </div>
+        <p class="error" id="e-offline"></p>
+      </fieldset>
+
+      <fieldset id="f-encrypted" aria-describedby="h-encrypted e-encrypted">
+        <legend>Encryption status</legend>
+        <p class="hint" id="h-encrypted">Are the backup copies encrypted by your team?</p>
+        <div class="choices">
+          <label><input type="radio" name="encrypted" value="yes">Yes</label>
+          <label><input type="radio" name="encrypted" value="no">No</label>
+          <label><input type="radio" name="encrypted" value="unknown">Unknown</label>
+        </div>
+        <p class="error" id="e-encrypted"></p>
+      </fieldset>
+
+      <fieldset id="f-restore" aria-describedby="h-restore e-restore">
+        <legend>Last restore test</legend>
+        <p class="hint" id="h-restore">What happened the last time someone tried restoring from backup?</p>
+        <div class="choices">
+          <label><input type="radio" name="restore" value="passed">Passed</label>
+          <label><input type="radio" name="restore" value="failed">Failed</label>
+          <label><input type="radio" name="restore" value="never">Never tested</label>
+          <label><input type="radio" name="restore" value="unknown">Unknown</label>
+        </div>
+        <p class="error" id="e-restore"></p>
+      </fieldset>
+
+      <div class="buttons">
+        <button type="submit">Show next steps</button>
+        <button type="reset">Reset</button>
+      </div>
+    </form>
+
+    <section class="panel" aria-labelledby="result-title">
+      <h2 id="result-title">Next steps to discuss</h2>
+      <p class="status" id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div id="result" hidden>
+        <ol id="steps"></ol>
+        <h3>What you reported (not checked by this page)</h3>
+        <dl id="summary"></dl>
+      </div>
+    </section>
+  </div>
+
+  <h2 style="margin-top:2rem">Where this comes from</h2>
+  <p>The topics follow the <a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA #StopRansomware Guide (opens in a new tab)</a>, which covers offline and encrypted backups, regular restore testing, restoring critical systems first, and exercising a response plan. The step wording and their order are this prototype's own. CISA has not reviewed or endorsed it.</p>
+
+  <details>
+    <summary>Test matrix</summary>
+    <div class="scroll" tabindex="0" role="region" aria-label="Test matrix, scrollable">
+    <table>
+      <caption>Set the four answers, select Show next steps, and compare.</caption>
+      <thead><tr><th scope="col">Test</th><th scope="col">Priority</th><th scope="col">Offline</th><th scope="col">Encrypted</th><th scope="col">Restore test</th><th scope="col">Expected output</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>High</td><td>Yes</td><td>Yes</td><td>Passed</td><td>0 open items. Steps: confirm the last pass, then talk through recovery. Status says this is not verified.</td></tr>
+        <tr><th scope="row">2</th><td>High</td><td>No</td><td>No</td><td>Failed</td><td>3 open items. Steps: failed restore, offline copy, encryption, talk-through.</td></tr>
+        <tr><th scope="row">3</th><td>Not decided</td><td>Unknown</td><td>Unknown</td><td>Unknown</td><td>4 open items. Steps: agree priority, offline, look for a restore record, encryption, talk-through.</td></tr>
+        <tr><th scope="row">4</th><td>Medium</td><td>Yes</td><td>Yes</td><td>Never tested</td><td>1 open item. Steps: first restore test, talk-through.</td></tr>
+        <tr><th scope="row">5</th><td>Low</td><td>Yes</td><td>Unknown</td><td>Passed</td><td>1 open item. Steps: encryption, confirm the last pass, talk-through.</td></tr>
+        <tr><th scope="row">6</th><td>High</td><td>Not answered</td><td>Yes</td><td>Passed</td><td>No plan. Message on the offline question, and focus moves there.</td></tr>
+        <tr><th scope="row">7</th><td colspan="4">Change any answer after a plan is shown</td><td>Old plan disappears. Status asks you to show the steps again.</td></tr>
+        <tr><th scope="row">8</th><td colspan="4">Select Reset</td><td>All answers, messages and steps clear. Status confirms it.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Limitations</summary>
+    <ul class="limits">
+      <li>It trusts every answer. A wrong "Yes" gives a wrong list.</li>
+      <li>It looks at one service at a time and doesn't know what that service depends on.</li>
+      <li>It doesn't ask how old the backup or the last test is, how much was restored, or how long it took.</li>
+      <li>Immutable or cloud backups don't fit neatly into yes or no. Discuss those separately.</li>
+      <li>It doesn't cover detection, containment, legal duties or breach notification.</li>
+      <li>"0 open items" means no gap was reported. It doesn't mean recovery will work.</li>
+    </ul>
+  </details>
+</main>
+
+<script>
+"use strict";
+
+const QUESTIONS = ["priority", "offline", "encrypted", "restore"];
+
+const REPORTED = {
+  priority: { label: "Service priority", high: "High", medium: "Medium", low: "Low", unknown: "Not decided" },
+  offline: { label: "Offline backup", yes: "Reported yes, not checked", no: "No: open item", unknown: "Unknown: open item" },
+  encrypted: { label: "Encryption", yes: "Reported yes, not checked", no: "No: open item", unknown: "Unknown: open item" },
+  restore: { label: "Last restore test", passed: "Reported passed, not checked", failed: "Failed: open item", never: "Never tested: open item", unknown: "Unknown: open item" }
+};
+
+const STEPS = {
+  priority: {
+    unknown: ["Agree how important this service is.", "Ask the people who rely on it how long they could manage without it, then place it in your restore order."]
+  },
+  offline: {
+    no: ["Plan an offline copy.", "Ransomware often goes after backups it can reach. Decide who will set up a disconnected copy and by when."],
+    unknown: ["Find out whether an offline copy exists.", "Ask the backup owner to show how it is disconnected. Until then, plan as if there isn't one."]
+  },
+  encrypted: {
+    no: ["Plan encryption for the backup copies.", "Decide who will manage the keys and how the recovery team gets them if normal systems are down."],
+    unknown: ["Find out whether the backups are encrypted.", "Ask the backup owner for the setting or a record. Until then, plan as if they aren't."]
+  },
+  restore: {
+    failed: ["Work out why the last restore failed.", "Fix the cause and test again in an isolated environment. Until a retest passes, don't count on this backup."],
+    never: ["Schedule a first restore test.", "Use an isolated environment, never the live system. Agree beforehand what a pass looks like, such as complete data and a service that opens."],
+    unknown: ["Look for a record of the last restore test.", "If nobody can find one, treat the backup as untested and schedule a test in an isolated environment."],
+    passed: ["Confirm what the last pass actually covered.", "Find the record, check its date and how much was restored, and set a date for the next test."]
+  }
+};
+
+const TALK = {
+  high: "Cover who makes the call, what must be restored first, and how people work by hand until it is back.",
+  medium: "Cover who makes the call and which services have to be back before this one.",
+  low: "Cover who makes the call and how long this service can wait while higher priorities are restored.",
+  unknown: "Cover who makes the call, using the priority you agreed in step 1."
+};
+
+// Pure function: the plan depends only on the four answers passed in.
+function buildPlan(a) {
+  const steps = [];
+  if (a.priority === "unknown") steps.push(STEPS.priority.unknown);
+  if (a.restore === "failed") steps.push(STEPS.restore.failed);
+  if (a.offline !== "yes") steps.push(STEPS.offline[a.offline]);
+  if (a.restore === "never" || a.restore === "unknown") steps.push(STEPS.restore[a.restore]);
+  if (a.encrypted !== "yes") steps.push(STEPS.encrypted[a.encrypted]);
+  if (a.restore === "passed") steps.push(STEPS.restore.passed);
+  const keys = a.encrypted === "yes" ? " Ask how the team would get the decryption keys if normal systems were down." : "";
+  steps.push(["Talk through a recovery as a team.", TALK[a.priority] + keys + " Discuss stolen data separately, because a restore doesn't fix it."]);
+
+  const open = [a.priority === "unknown", a.offline !== "yes", a.encrypted !== "yes", a.restore !== "passed"].filter(Boolean).length;
+  return { steps, open };
+}
+
+const form = document.getElementById("planner");
+const statusLine = document.getElementById("status");
+const result = document.getElementById("result");
+const stepList = document.getElementById("steps");
+const summary = document.getElementById("summary");
+const START = "Answer all four questions, then select Show next steps.";
+
+function add(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function clearPlan() {
+  result.hidden = true;
+  stepList.replaceChildren();
+  summary.replaceChildren();
+}
+
+function setError(name, text) {
+  document.getElementById("e-" + name).textContent = text;
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  clearPlan();
+  const data = new FormData(form);
+  const answers = Object.fromEntries(QUESTIONS.map(q => [q, data.get(q)]));
+  const missing = QUESTIONS.filter(q => !answers[q]);
+  QUESTIONS.forEach(q => setError(q, missing.includes(q) ? "Choose an answer. If you aren't sure, pick " + (q === "priority" ? "Not decided." : "Unknown.") : ""));
+
+  if (missing.length) {
+    statusLine.textContent = "No steps yet. Questions still to answer: " + missing.length + ".";
+    form.querySelector('input[name="' + missing[0] + '"]').focus();
+    return;
+  }
+
+  const plan = buildPlan(answers);
+  plan.steps.forEach(([title, detail]) => {
+    const item = document.createElement("li");
+    add(item, "strong", title);
+    add(item, "span", detail);
+    stepList.append(item);
+  });
+  QUESTIONS.forEach(q => {
+    const row = document.createElement("div");
+    add(row, "dt", REPORTED[q].label);
+    add(row, "dd", REPORTED[q][answers[q]]);
+    summary.append(row);
+  });
+  result.hidden = false;
+  statusLine.textContent = plan.open === 0
+    ? "0 open items reported. That is not the same as verified. " + plan.steps.length + " steps to discuss."
+    : plan.open + (plan.open === 1 ? " open item. " : " open items. ") + plan.steps.length + " steps to discuss.";
+});
+
+form.addEventListener("change", event => {
+  setError(event.target.name, "");
+  if (!result.hidden) {
+    clearPlan();
+    statusLine.textContent = "Answers changed. Select Show next steps to update the list.";
+  }
+});
+
+form.addEventListener("reset", () => {
+  clearPlan();
+  QUESTIONS.forEach(q => setError(q, ""));
+  statusLine.textContent = "Cleared. " + START;
+});
+
+form.reset();
+statusLine.textContent = START;
+</script>
+</body>
+</html>
